@@ -1,5 +1,8 @@
 SaniGlyph SVG changelog
 
+1.1.10
+- Updated the declared WordPress compatibility to 7.2 after integration tests.
+
 1.1.9
 - Expanded the safe SVG allowlist for common filter-lighting and component-transfer attributes.
 - Preserved standard CSS font shorthand in SVG stylesheets and presentation attributes.
