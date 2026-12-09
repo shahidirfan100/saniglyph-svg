@@ -3,7 +3,7 @@ Contributors: shahidirfan100
 Tags: svg, media, security, optimization, block
 Requires at least: 6.4
 Tested up to: 7.2
-Stable tag: 1.1.9
+Stable tag: 1.1.10
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -81,6 +81,9 @@ No. SaniGlyph SVG does not contact external services, collect telemetry, or load
 1. The SaniGlyph SVG settings page in WordPress, with always-on sanitization, upload role controls, optimization, and inline rendering settings.
 
 == Changelog ==
+
+= 1.1.10 =
+* Updated the declared WordPress compatibility to 7.2 after integration tests.
 
 = 1.1.9 =
 
