@@ -1,7 +1,29 @@
-# Plugin roadmap
+# SaniGlyph SVG roadmap
 
-## WordPress 7.2 compatibility and next audit priority
+## WordPress.org priorities for 12 December 2026
 
-[Safe SVG](https://wordpress.org/plugins/safe-svg/): Safe SVG offers sanitization and an SVG block. Prioritize documented role presets, readable rejection reasons, and a golden set that verifies valid SVGs render unchanged in both classic and block editors.
+GitHub readme stable tag **1.1.10**. [Directory snapshot](https://wordpress.org/plugins/saniglyph-svg/) **1.1.10**, fewer than 10 active installations.
 
-Keep WordPress compatibility claims tied to the exact release and checkout exercised by GitHub Actions. Runtime, security, and performance evidence should be reported separately.
+Designers care about preserving a logo as much as enabling the upload. Show how accepted artwork renders and explain when an unsupported file must be exported again.
+
+### Alternatives a user might consider
+
+| Directory listing | Documented workflow | Active installs |
+| --- | --- | --- |
+| [Listing](https://wordpress.org/plugins/safe-svg/) | Safe SVG offers upload sanitization, Media Library support and an SVG block. | 1+ million |
+| [Listing](https://wordpress.org/plugins/svg-support/) | SVG Support combines upload controls with inline display options. | 1+ million |
+
+These are published descriptions and rounded install bands observed on the review date. They do not measure search position or comparative performance.
+
+### Next two decisions
+
+1. **First release check** — Create 24 original fixtures covering gradients, clipping, strokes, text and accessible titles. Compare approved files before and after optional optimization. Document unsupported constructs.
+2. **Next milestone** — Check administrator and limited uploader roles across media, shortcode and block views. Require consistent decisions, no unexplained visual changes and useful guidance for every rejection.
+
+### Listing experiment
+
+- **Proposed short description** — Upload SVGs by role, preview artwork in the Media Library and keep validation enabled for every upload.
+- **First screenshot** — Compare a gradient logo in the source viewer, Media Library and editor. Pair an unsupported export with a plain-language reason.
+- **FAQ to answer** — Why was my SVG rejected, and which export settings should I try?
+
+Record the first 20 WordPress.org results for “WordPress SVG upload preserve gradients” in the same locale each week for eight weeks. Record absence as outside the first 20. Keep the slug fixed. Compare four weeks before and after the description change, log release dates and track the public install band. Treat 10+ active installs as a planning target, not a prediction. If visibility improves without a band change, observe five first-time users attempting the pictured task before adding features.
