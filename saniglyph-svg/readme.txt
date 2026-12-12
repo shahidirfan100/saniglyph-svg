@@ -14,6 +14,12 @@ Fail-closed SVG validation that preserves approved artwork, with role controls, 
 
 SaniGlyph SVG enables SVG uploads for selected WordPress roles while keeping sanitization permanently enabled.
 
+= Video walkthrough =
+
+Set which roles can upload SVGs and verify a test upload in the Media Library.
+
+https://www.youtube.com/watch?v=X9LpKT4l3Js
+
 SVG files are XML-based and can contain active or externally referenced content. SaniGlyph SVG uses a fail-closed, allowlist-based validation pipeline before an uploaded SVG is stored. Unsafe or unsupported SVGs are rejected rather than silently rewritten. Valid SVGs keep their original fills, strokes, CSS, gradients, XML formatting, and exporter-specific presentation markup.
 
 = Features =
