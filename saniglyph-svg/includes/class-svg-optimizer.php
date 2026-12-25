@@ -38,8 +38,8 @@ class SGSVG_SVG_Optimizer {
 
 		// Inter-element whitespace is safe to collapse only when the SVG has no
 		// text-bearing elements. This avoids changing spaces between <tspan> nodes
-		// or accessibility text while still reducing common icon/logo markup.
-		if ( ! preg_match( '/<(?:text|tspan|title|desc)\b/i', $optimized ) ) {
+		// or accessibility text. Preserve comments, metadata and CDATA verbatim too.
+		if ( ! preg_match( '/<(?:text|tspan|textpath|title|desc|metadata)\b|<!--|<!\[CDATA\[/i', $optimized ) ) {
 			$collapsed = preg_replace( '/>\s+</u', '><', $optimized );
 			if ( is_string( $collapsed ) ) {
 				$optimized = $collapsed;
