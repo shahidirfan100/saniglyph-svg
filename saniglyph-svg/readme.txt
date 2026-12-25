@@ -88,12 +88,15 @@ No. SaniGlyph SVG does not contact external services, collect telemetry, or load
 
 == Screenshots ==
 
-1. The SaniGlyph SVG settings page in WordPress, with always-on sanitization, upload role controls, optimization, and inline rendering settings.
+1. SaniGlyph SVG settings, with always-on validation and role controls.
+2. An original SVG gradient rendered inside the theme’s content column.
+3. The same SVG in the block editor, with its configured dimensions.
 
 == Changelog ==
 
 = 1.1.11 =
 
+* Match block previews to entered dimensions, keep artwork inside the theme’s content layout, and align wrapped checkbox labels on small screens.
 * Preserve comments, metadata, CDATA and text-bearing artwork when optional SVG whitespace reduction is enabled.
 * Calculate Media Library dimensions from absolute SVG units or a valid viewBox instead of treating percentages and relative units as pixels.
 * Provide practical export guidance when SVG validation fails, reject incomplete writes and keep settings errors visible until the next action.

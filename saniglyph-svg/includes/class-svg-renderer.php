@@ -185,10 +185,16 @@ class SGSVG_SVG_Renderer {
 
 		$this->add_svg_kses_filters( $sanitizer );
 		try {
-			return wp_kses( $markup, $this->get_output_kses_rules( $sanitizer ) );
+			$safe_markup = wp_kses( $markup, $this->get_output_kses_rules( $sanitizer ) );
 		} finally {
 			$this->remove_svg_kses_filters( $sanitizer );
 		}
+
+		if ( '' === $safe_markup ) {
+			return '';
+		}
+
+		return '<div ' . get_block_wrapper_attributes() . '>' . $safe_markup . '</div>';
 	}
 
 	/**

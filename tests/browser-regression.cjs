@@ -8,11 +8,10 @@ const origin = process.env.WP_ORIGIN;
 const output = process.env.SGSVG_SCREENSHOTS;
 fs.mkdirSync(output, { recursive: true });
 async function screenshot(page,name) {
-  await page.screenshot({ path: path.join(output, name + '.png'), fullPage: true });
+  const png=await page.screenshot({ path: path.join(output, name + '.png'), fullPage: name === '03-settings-mobile' });
   if (['01-settings-desktop','03-settings-mobile','06-inline-artwork','07-gutenberg-editor'].includes(name)) {
-    const jpeg=await page.screenshot({type:'jpeg',quality:35});
-    const encoded=jpeg.toString('base64');
-    for(let i=0;i<encoded.length;i+=8000) console.log('SGSVG_PREVIEW '+name+' '+String(i/8000)+' '+encoded.slice(i,i+8000));
+    const encoded=png.toString('base64');
+    for(let i=0;i<encoded.length;i+=8000) console.log('SGSVG_SCREENSHOT '+name+' '+String(i/8000)+' '+encoded.slice(i,i+8000));
   }
 }
 
@@ -113,15 +112,20 @@ async function run() {
     await screenshot(page, '05-rejected-upload');
 
     await page.goto(fixture.permalink);
-    const svg = page.locator('svg[aria-labelledby="label"]');
+    const wrapper = page.locator('.wp-block-saniglyph-svg-inline-svg');
+    const svg = wrapper.locator('svg[aria-labelledby="label"]');
     await svg.waitFor({state:'visible'});
     assert.equal(await svg.locator('linearGradient stop').count(), 2, 'Both gradient stops survived inline rendering');
     assert.equal(await svg.locator('rect').getAttribute('fill'), 'url(#gradient)');
     const rect = await svg.boundingBox();
-    assert.ok(rect && rect.width > 100 && rect.height > 0,'Inline artwork is visible');
+    assert.ok(rect && Math.abs(rect.width-240)<=2 && rect.height>0,'Inline artwork uses configured width');
+    const wrapperBounds=await wrapper.boundingBox();
+    const titleBounds=await page.getByRole('heading',{name:'SaniGlyph artwork preview',exact:true}).boundingBox();
+    assert.ok(wrapperBounds && titleBounds && Math.abs(wrapperBounds.x-titleBounds.x)<=2,'Block stays in the theme content column');
     await screenshot(page, '06-inline-artwork');
 
     await page.goto(origin + '/wp-admin/post.php?post=' + fixture.post + '&action=edit');
+    const welcome=page.getByRole('dialog').filter({hasText:'Welcome to the editor'});
     const deadline=Date.now()+30000;
     let preview;
     while(Date.now()<deadline){
@@ -133,8 +137,28 @@ async function run() {
       await page.waitForTimeout(400);
     }
     assert.ok(preview,'Gutenberg block displays its SVG preview');
+    if(await welcome.isVisible()) { await welcome.getByRole('button',{name:/close/i}).click(); await welcome.waitFor({state:'hidden'}); }
     await preview.evaluate(img => img.decode());
     assert.ok(await preview.evaluate(img => img.naturalWidth>0 && img.naturalHeight>0),'Preview image decoded');
+    const previewBounds=await preview.boundingBox();
+    assert.ok(previewBounds && Math.abs(previewBounds.width-240)<=2,'Editor preview matches configured width');
+    await preview.click();
+    const widthInput=page.getByRole('textbox',{name:'Width',exact:true});
+    await widthInput.waitFor({state:'visible'});
+    await widthInput.fill('180');
+    await page.waitForFunction(() => {
+      const iframe=document.querySelector('iframe[name="editor-canvas"]');
+      const doc=iframe?.contentDocument || document;
+      const img=doc.querySelector('.sgsvg-inline-svg-editor img');
+      return img && Math.abs(img.getBoundingClientRect().width-180)<=2;
+    });
+    await widthInput.fill('240');
+    await page.waitForFunction(() => {
+      const iframe=document.querySelector('iframe[name="editor-canvas"]');
+      const doc=iframe?.contentDocument || document;
+      const img=doc.querySelector('.sgsvg-inline-svg-editor img');
+      return img && Math.abs(img.getBoundingClientRect().width-240)<=2;
+    });
     await screenshot(page, '07-gutenberg-editor');
     assert.deepEqual(scriptErrors, [], 'No uncaught browser exceptions');
     console.log('PASS: native admin login, settings and role persistence, keyboard, contrast, error state, clipboard, mobile fit, browser upload/rejection, inline gradient, Gutenberg preview.');

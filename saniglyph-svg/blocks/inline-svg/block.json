@@ -18,5 +18,6 @@
     "html": false
   },
   "editorScript": "file:./index.js",
-  "editorStyle": "file:./editor.css"
+  "editorStyle": "file:./editor.css",
+  "style": "file:./style.css"
 }

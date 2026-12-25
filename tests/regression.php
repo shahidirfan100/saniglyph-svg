@@ -125,7 +125,7 @@ sgsvg_test_require( 240 === $media['sizes']['full']['width'] && 120 === $media['
 $shortcode = do_shortcode( '[saniglyph_svg id="' . $attachment_id . '" class="fixture-icon" width="80"]' );
 sgsvg_test_require( false !== strpos( $shortcode, '<svg' ) && false !== strpos( $shortcode, 'fixture-icon' ) && false !== strpos( $shortcode, 'Original icon' ), 'Inline shortcode preserves approved artwork and attributes' );
 $block = render_block( array( 'blockName' => 'saniglyph-svg/inline-svg', 'attrs' => array( 'attachmentId' => $attachment_id ), 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() ) );
-sgsvg_test_require( false !== strpos( $block, '<svg' ) && false !== strpos( $block, 'Original icon' ), 'Dynamic block renders SVG' );
+sgsvg_test_require( false !== strpos( $block, 'wp-block-saniglyph-svg-inline-svg' ) && false !== strpos( $block, '<svg' ) && false !== strpos( $block, 'Original icon' ), 'Dynamic block renders SVG inside its registered wrapper' );
 $settings = $expected_upgrade;
 $settings['enable_inline_rendering'] = 0;
 update_option( 'sgsvg_settings', $settings );

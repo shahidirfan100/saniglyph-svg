@@ -1,0 +1,4 @@
+.wp-block-saniglyph-svg-inline-svg > svg,
+.wp-block-saniglyph-svg-inline-svg > img {
+	max-width: 100%;
+}
