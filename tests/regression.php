@@ -89,6 +89,16 @@ foreach ( array( $admin->ID => true, $editor => true, $author => false, $subscri
 	wp_set_current_user( $user_id );
 	$mimes = $uploader->enable_svg_upload( array() );
 	sgsvg_test_require( $allowed === isset( $mimes['svg'] ), 'Upload role and capability decision' );
+	$mime_file = wp_tempnam( 'mime.svg' );
+	sgsvg_test_require( is_string( $mime_file ), 'MIME test temporary file' );
+	file_put_contents( $mime_file, '<svg xmlns="http://www.w3.org/2000/svg"><rect width="16" height="16"/></svg>' );
+	$claimed = array( 'ext' => 'svg', 'type' => 'image/svg+xml', 'proper_filename' => false );
+	$checked = $uploader->fix_mime_type_svg( $claimed, $mime_file, 'test.svg', array() );
+	sgsvg_test_require( $allowed === ( 'image/svg+xml' === $checked['type'] ), 'Filetype filter checks current user permission' );
+	file_put_contents( $mime_file, '<svg><unsupported/></svg>' );
+	$checked = $uploader->fix_mime_type_svg( $claimed, $mime_file, 'test.svg', array() );
+	sgsvg_test_require( false === $checked['ext'] && false === $checked['type'], 'Unsupported filetype is not confirmed' );
+	unlink( $mime_file );
 	$result = $uploader->sanitize_svg_upload( array( 'name' => 'test.svg', 'tmp_name' => '' ) );
 	sgsvg_test_require( ! empty( $result['error'] ), 'Missing upload or forbidden user rejected' );
 }
