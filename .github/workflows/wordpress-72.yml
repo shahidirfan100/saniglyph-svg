@@ -41,7 +41,7 @@ jobs:
         with:
           php-version: '${{ matrix.php }}'
           extensions: curl, dom, fileinfo, mbstring, mysqli, zip
-          tools: wp-cli
+          tools: wp-cli:3.0.1
           coverage: none
       - name: Lint tracked PHP
         run: git ls-files -z -- '*.php' | xargs -0 -r -n 1 php -l
@@ -50,6 +50,7 @@ jobs:
           WP_DB_PORT: ${{ job.services.database.ports['3306'] }}
         run: |
           set -euo pipefail
+          wp --info
           site="$RUNNER_TEMP/wp72"
           mkdir -p "$site"
           wp --path="$site" core download --version=7.2 --locale=en_US
