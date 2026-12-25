@@ -3,7 +3,7 @@ Contributors: shahidirfan100
 Tags: svg, media, security, optimization, block
 Requires at least: 6.4
 Tested up to: 7.2
-Stable tag: 1.1.10
+Stable tag: 1.1.11
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -70,6 +70,10 @@ Yes. The DOM extension is required for the strict XML sanitizer. If DOM is unava
 
 No. The plugin intentionally enables only plain `.svg` uploads so compressed content cannot bypass the normal sanitization path.
 
+= Why was my SVG rejected? =
+
+Export as plain SVG, keep paint and filter references local to the document, and remove unsupported markup, embedded raster images or external references. If your editor adds unsupported metadata, choose its plain SVG export option. Try the original artwork in the Media Library and use image output if you do not need inline styling.
+
 = Does optimization change SVG geometry? =
 
 No. The optimizer is intentionally conservative. It does not round coordinates and does not remove `<title>` or `<desc>` accessibility content.
@@ -87,6 +91,13 @@ No. SaniGlyph SVG does not contact external services, collect telemetry, or load
 1. The SaniGlyph SVG settings page in WordPress, with always-on sanitization, upload role controls, optimization, and inline rendering settings.
 
 == Changelog ==
+
+= 1.1.11 =
+
+* Preserve comments, metadata, CDATA and text-bearing artwork when optional SVG whitespace reduction is enabled.
+* Calculate Media Library dimensions from absolute SVG units or a valid viewBox instead of treating percentages and relative units as pixels.
+* Provide practical export guidance when SVG validation fails, reject incomplete writes and keep settings errors visible until the next action.
+* Add regression coverage for 24 original artwork fixtures, existing settings, role permissions and render workflows.
 
 = 1.1.10 =
 * Updated the declared WordPress compatibility to 7.2 after integration tests.
@@ -167,6 +178,9 @@ No. SaniGlyph SVG does not contact external services, collect telemetry, or load
 * Initial pre-release build as Pro SVG Manager.
 
 == Upgrade Notice ==
+
+= 1.1.11 =
+Artwork preservation and preview dimension fixes. Existing options and shortcode/block identifiers are unchanged.
 
 = 1.1.9 =
 Improves compatibility with common SVG filter attributes and CSS font shorthand while continuing to reject unsafe content and external references.
