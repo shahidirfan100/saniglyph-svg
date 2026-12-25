@@ -27,3 +27,11 @@ These are published descriptions and rounded install bands observed on the revie
 - **FAQ to answer** — Why was my SVG rejected, and which export settings should I try?
 
 Record the first 20 WordPress.org results for “WordPress SVG upload preserve gradients” in the same locale each week for eight weeks. Record absence as outside the first 20. Keep the slug fixed. Compare four weeks before and after the description change, log release dates and track the public install band. Treat 10+ active installs as a planning target, not a prediction. If visibility improves without a band change, observe five first-time users attempting the pictured task before adding features.
+
+## 25 December 2026: candidate 1.1.11 (not released)
+
+- Scope: 24 original accepted-artwork fixtures and rejection cases, option preservation, role checks, attachment preview metadata, shortcode/block output, and conservative optimizer fixes. Native WordPress settings layout stays in place; error notices persist until the next action. Real-browser testing found two block layout inconsistencies: the editor ignored explicit dimensions and the front-end block lacked the standard WordPress wrapper. The candidate corrects both; mobile checkbox labels wrap consistently.
+- The fixture suite is a source/DOM regression check. Pixel-equivalence across browsers and real Illustrator/Figma exports remains a separate acceptance task; do not infer it from markup checks.
+- Competitor recheck: [Safe SVG](https://wordpress.org/plugins/safe-svg/) documents role-restricted uploads, media previews, optional SVGO, and inline stylesheet isolation. [SVG Support](https://wordpress.org/plugins/svg-support/) documents inline presentation, role controls, minification and editor integration. These are listing claims, not independent benchmark results. SaniGlyph's practical differentiator is predictable acceptance and preservation of approved artwork.
+- Next: measure the full artwork workflow in Media Library and Gutenberg, investigate stylesheet isolation and custom upload integration coverage without loosening validation, and continue collecting real screenshots after each UI change.
+- Release gate: CI, exact upgrade from 1.1.10, review approval, then release. Do not merge or publish automatically before owner approval.

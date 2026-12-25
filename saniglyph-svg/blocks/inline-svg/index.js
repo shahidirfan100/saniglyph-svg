@@ -22,6 +22,15 @@
 			var setAttributes = props.setAttributes;
 			var blockProps = useBlockProps({ className: 'sgsvg-inline-svg-editor' });
 
+			// Match the renderer's accepted units; numbers alone are CSS pixels.
+			function previewDimension(value) {
+				value = String(value || '').trim();
+				if (!/^[0-9]+(?:\.[0-9]+)?(?:px|em|rem|%|vw|vh)?$/i.test(value)) {
+					return undefined;
+				}
+				return /^[0-9]+(?:\.[0-9]+)?$/.test(value) ? value + 'px' : value;
+			}
+
 			function onSelect(media) {
 				setAttributes({ attachmentId: media.id || 0, mediaUrl: media.url || '' });
 			}
@@ -38,7 +47,7 @@
 			var content;
 			if (attributes.attachmentId && attributes.mediaUrl) {
 				content = el('div', blockProps,
-					el('img', { src: attributes.mediaUrl, alt: '', style: { maxWidth: '100%', height: 'auto' } }),
+					el('img', { src: attributes.mediaUrl, alt: '', style: { maxWidth: '100%', width: previewDimension(attributes.width), height: previewDimension(attributes.height) || 'auto' } }),
 					el(MediaUploadCheck, null,
 						el(MediaUpload, { onSelect: onSelect, allowedTypes: ['image/svg+xml'], value: attributes.attachmentId, render: function (obj) { return el(Button, { variant: 'secondary', onClick: obj.open }, __('Replace SVG', 'saniglyph-svg')); } })
 					)

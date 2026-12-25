@@ -55,13 +55,17 @@ class SGSVG_SVG_Uploader {
 	 */
 	public function fix_mime_type_svg( $data, $file, $filename, $mimes ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
 		$extension = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-		if ( 'svg' !== $extension || ! $this->user_can_upload_svg() || ! SGSVG_SVG_Sanitizer::get_instance()->is_available() ) {
+		if ( 'svg' !== $extension ) {
 			return $data;
 		}
 
-		if ( is_readable( $file ) && SGSVG_SVG_Sanitizer::get_instance()->validate_svg_file( $file ) ) {
+		$sanitizer = SGSVG_SVG_Sanitizer::get_instance();
+		if ( $this->user_can_upload_svg() && $sanitizer->is_available() && is_readable( $file ) && $sanitizer->validate_svg_file( $file ) ) {
 			$data['ext']  = 'svg';
 			$data['type'] = 'image/svg+xml';
+		} else {
+			$data['ext']  = false;
+			$data['type'] = false;
 		}
 
 		return $data;
@@ -107,7 +111,7 @@ class SGSVG_SVG_Uploader {
 		$clean_svg = $sanitizer->sanitize( $raw_svg );
 
 		if ( false === $clean_svg ) {
-			$file['error'] = __( 'This SVG could not be safely sanitized and was blocked.', 'saniglyph-svg' );
+			$file['error'] = __( 'SVG rejected. Export as plain SVG with local references only, remove unsupported elements or styles, and try again.', 'saniglyph-svg' );
 			return $file;
 		}
 
@@ -121,7 +125,7 @@ class SGSVG_SVG_Uploader {
 		}
 
 		$bytes = file_put_contents( $file_path, $clean_svg, LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		if ( false === $bytes ) {
+		if ( strlen( $clean_svg ) !== $bytes ) {
 			$file['error'] = __( 'WordPress could not save the sanitized SVG.', 'saniglyph-svg' );
 			return $file;
 		}
@@ -238,27 +242,40 @@ class SGSVG_SVG_Uploader {
 		if ( ( ! $width || ! $height ) && $root->hasAttribute( 'viewBox' ) ) {
 			$parts = preg_split( '/[\s,]+/', trim( $root->getAttribute( 'viewBox' ) ) );
 			if ( is_array( $parts ) && 4 === count( $parts ) ) {
-				$width  = abs( (float) $parts[2] );
-				$height = abs( (float) $parts[3] );
+				$box_width  = is_numeric( $parts[2] ) ? (float) $parts[2] : 0;
+				$box_height = is_numeric( $parts[3] ) ? (float) $parts[3] : 0;
+				if ( $box_width > 0 && $box_height > 0 && is_finite( $box_width ) && is_finite( $box_height ) ) {
+					if ( $width > 0 ) {
+						$height = $width * $box_height / $box_width;
+					} elseif ( $height > 0 ) {
+						$width = $height * $box_width / $box_height;
+					} else {
+						$width  = $box_width;
+						$height = $box_height;
+					}
+				}
 			}
 		}
 
 		return array(
-			'width'  => $width > 0 ? (int) max( 1, round( $width ) ) : 0,
-			'height' => $height > 0 ? (int) max( 1, round( $height ) ) : 0,
+			'width'  => $width > 0 && is_finite( $width ) && $width < PHP_INT_MAX ? (int) max( 1, round( $width ) ) : 0,
+			'height' => $height > 0 && is_finite( $height ) && $height < PHP_INT_MAX ? (int) max( 1, round( $height ) ) : 0,
 		);
 	}
 
 	/**
-	 * Read a leading numeric value from an SVG dimension.
+	 * Convert absolute SVG lengths to CSS pixels; relative lengths need a viewBox.
 	 *
 	 * @param string $value Dimension value.
 	 * @return float
 	 */
 	private function numeric_dimension( $value ) {
-		if ( preg_match( '/^\s*([0-9]+(?:\.[0-9]+)?)/', $value, $matches ) ) {
-			return (float) $matches[1];
+		if ( ! preg_match( '/^\s*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)(px|in|cm|mm|q|pt|pc)?\s*$/i', $value, $matches ) ) {
+			return 0.0;
 		}
-		return 0.0;
+
+		$unit    = isset( $matches[2] ) ? strtolower( $matches[2] ) : 'px';
+		$factors = array( 'px' => 1, 'in' => 96, 'cm' => 96 / 2.54, 'mm' => 96 / 25.4, 'q' => 96 / 101.6, 'pt' => 96 / 72, 'pc' => 16 );
+		return (float) $matches[1] * $factors[ $unit ];
 	}
 }

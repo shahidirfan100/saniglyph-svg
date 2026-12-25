@@ -1,2 +1,2 @@
-.sgsvg-inline-svg-editor { text-align: center; }
-.sgsvg-inline-svg-editor img { display: block; margin: 0 auto 12px; }
+.sgsvg-inline-svg-editor { text-align: start; }
+.sgsvg-inline-svg-editor img { display: block; margin-block-end: 12px; margin-inline: 0; }

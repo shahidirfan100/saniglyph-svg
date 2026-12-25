@@ -7,6 +7,17 @@
 	max-width: 70em;
 }
 
+.sgsvg-wrap .form-table td > label {
+	display: inline-grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: 8px;
+}
+
+.sgsvg-wrap .form-table td > label input[type="checkbox"] {
+	margin: 2px 0 0;
+}
+
 .sgsvg-role-list {
 	display: flex;
 	flex-wrap: wrap;

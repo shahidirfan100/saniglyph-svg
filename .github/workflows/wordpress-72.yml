@@ -9,8 +9,8 @@ permissions:
 
 jobs:
   wordpress72:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     services:
       database:
         image: mariadb:10.11
@@ -36,11 +36,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '${{ matrix.php }}'
           extensions: curl, dom, fileinfo, mbstring, mysqli, zip
-          tools: wp-cli
+          tools: wp-cli:3.0.1
           coverage: none
       - name: Lint tracked PHP
         run: git ls-files -z -- '*.php' | xargs -0 -r -n 1 php -l
@@ -49,6 +50,7 @@ jobs:
           WP_DB_PORT: ${{ job.services.database.ports['3306'] }}
         run: |
           set -euo pipefail
+          wp --info
           site="$RUNNER_TEMP/wp72"
           mkdir -p "$site"
           wp --path="$site" core download --version=7.2 --locale=en_US
@@ -61,15 +63,25 @@ jobs:
           wp --path="$site" core install --url="$WP_ORIGIN" --title="Compatibility test" --admin_user=ci-admin --admin_password=ci-only-local-password --admin_email=ci@example.test --skip-email
           if [[ "${{ matrix.php }}" == 8.4 ]]; then wp --path="$site" --context=cli plugin install plugin-check; fi
           wp --path="$site" config set WP_HTTP_BLOCK_EXTERNAL true --raw
+      - name: Install isolated browser QA tools
+        if: matrix.php == '8.4'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sgsvg-browser" --no-save --no-package-lock playwright@1.57.0
+          "$RUNNER_TEMP/sgsvg-browser/node_modules/.bin/playwright" install chromium
       - name: Activate, exercise, and deactivate
         run: |
           set -euo pipefail
           site="$RUNNER_TEMP/wp72"
           mkdir -p "$site/wp-content/plugins/$PLUGIN_SLUG"
-          (cd "$PLUGIN_DIR" && cp -a -- saniglyph-svg.php readme.txt changelog.txt uninstall.php admin blocks includes "$site/wp-content/plugins/$PLUGIN_SLUG/")
+          # Install the exact previous release, save settings, then replace the plugin files while active.
+          git archive 7d1a7b5e94c7597024c496b3c890cef09fb0ea4d "$PLUGIN_DIR" | tar -x -C "$site/wp-content/plugins"
           wp --path="$site" plugin activate "$PLUGIN_SLUG"
+          wp --path="$site" eval 'if ( SGSVG_VERSION !== "1.1.10" ) exit(1); update_option("sgsvg_settings", array("enable_optimization"=>0,"enable_inline_rendering"=>1,"allowed_roles"=>array("administrator","editor")));'
+          (cd "$PLUGIN_DIR" && cp -a -- saniglyph-svg.php readme.txt changelog.txt uninstall.php admin blocks includes "$site/wp-content/plugins/$PLUGIN_SLUG/")
           wp --path="$site" plugin is-active "$PLUGIN_SLUG"
+          wp --path="$site" eval-file "$GITHUB_WORKSPACE/tests/regression.php"
           wp --path="$site" post create --post_title='Compatibility fixture' --post_status=publish --porcelain
+          if [[ "${{ matrix.php }}" == 8.4 ]]; then wp --path="$site" eval-file "$GITHUB_WORKSPACE/tests/browser-fixture.php" > "$RUNNER_TEMP/sgsvg-fixture.json"; fi
           php -S "${WP_ORIGIN#http://}" -t "$site" > "$RUNNER_TEMP/wp72-server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -77,6 +89,9 @@ jobs:
           curl -fsS "$WP_ORIGIN/" | grep -F 'Compatibility fixture' > /dev/null
           curl -fsS "$WP_ORIGIN/?rest_route=/" | php -r '$d=json_decode(stream_get_contents(STDIN),true); exit(isset($d["routes"]["/wp/v2/posts"])?0:1);'
           wp --path="$site" eval '$svg="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><path d=\"M0 0h16v16H0z\"/></svg>"; $parser=new SGSVG_SVG_Sanitizer(); if ($parser->sanitize($svg) !== $svg || $parser->sanitize("<svg") !== false) { exit(1); }'
+          if [[ "${{ matrix.php }}" == 8.4 ]]; then
+            PLAYWRIGHT_PATH="$RUNNER_TEMP/sgsvg-browser/node_modules/playwright" SGSVG_FIXTURE="$RUNNER_TEMP/sgsvg-fixture.json" SGSVG_SCREENSHOTS="$RUNNER_TEMP/sgsvg-screenshots" node "$GITHUB_WORKSPACE/tests/browser-regression.cjs"
+          fi
           wp --path="$site" plugin deactivate "$PLUGIN_SLUG"
           if wp --path="$site" plugin is-active "$PLUGIN_SLUG"; then exit 1; fi
           log="$site/wp-content/debug.log"
@@ -86,6 +101,13 @@ jobs:
         run: |
           site="$RUNNER_TEMP/wp72"
           wp --path="$site" --context=cli plugin check "$PLUGIN_SLUG" --require="$site/wp-content/plugins/plugin-check/cli.php" --categories=plugin_repo --ignore-warnings
+      - name: Retain real WordPress screenshots
+        if: always() && matrix.php == '8.4'
+        uses: actions/upload-artifact@v4
+        with:
+          name: saniglyph-screenshots
+          path: ${{ runner.temp }}/sgsvg-screenshots
+          if-no-files-found: ignore
       - name: Runtime logs
         if: failure()
         run: |
