@@ -97,6 +97,7 @@ No. SaniGlyph SVG does not contact external services, collect telemetry, or load
 * Preserve comments, metadata, CDATA and text-bearing artwork when optional SVG whitespace reduction is enabled.
 * Calculate Media Library dimensions from absolute SVG units or a valid viewBox instead of treating percentages and relative units as pixels.
 * Provide practical export guidance when SVG validation fails, reject incomplete writes and keep settings errors visible until the next action.
+* Require MIME confirmation to pass validation and existing upload permission checks.
 * Add regression coverage for 24 original artwork fixtures, existing settings, role permissions and render workflows.
 
 = 1.1.10 =
