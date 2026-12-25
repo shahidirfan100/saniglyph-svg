@@ -82,7 +82,9 @@
 			status.querySelector('.sgsvg-status-text').textContent = message;
 			status.querySelector('.dashicons').className = 'dashicons ' + (type === 'success' ? 'dashicons-yes-alt' : 'dashicons-warning');
 			window.clearTimeout(showStatus.timer);
-			showStatus.timer = window.setTimeout(hideStatus, 4500);
+			if (type === 'success') {
+				showStatus.timer = window.setTimeout(hideStatus, 4500);
+			}
 		}
 
 		function hideStatus() {
