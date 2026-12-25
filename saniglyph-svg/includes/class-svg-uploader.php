@@ -55,13 +55,17 @@ class SGSVG_SVG_Uploader {
 	 */
 	public function fix_mime_type_svg( $data, $file, $filename, $mimes ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
 		$extension = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-		if ( 'svg' !== $extension || ! $this->user_can_upload_svg() || ! SGSVG_SVG_Sanitizer::get_instance()->is_available() ) {
+		if ( 'svg' !== $extension ) {
 			return $data;
 		}
 
-		if ( is_readable( $file ) && SGSVG_SVG_Sanitizer::get_instance()->validate_svg_file( $file ) ) {
+		$sanitizer = SGSVG_SVG_Sanitizer::get_instance();
+		if ( $this->user_can_upload_svg() && $sanitizer->is_available() && is_readable( $file ) && $sanitizer->validate_svg_file( $file ) ) {
 			$data['ext']  = 'svg';
 			$data['type'] = 'image/svg+xml';
+		} else {
+			$data['ext']  = false;
+			$data['type'] = false;
 		}
 
 		return $data;
