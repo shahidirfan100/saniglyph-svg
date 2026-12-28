@@ -3,6 +3,7 @@ name: WordPress 7.2 compatibility
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -63,11 +64,12 @@ jobs:
           wp --path="$site" core install --url="$WP_ORIGIN" --title="Compatibility test" --admin_user=ci-admin --admin_password=ci-only-local-password --admin_email=ci@example.test --skip-email
           if [[ "${{ matrix.php }}" == 8.4 ]]; then wp --path="$site" --context=cli plugin install plugin-check; fi
           wp --path="$site" config set WP_HTTP_BLOCK_EXTERNAL true --raw
+          wp --path="$site" option update show_avatars 0
       - name: Install isolated browser QA tools
         if: matrix.php == '8.4'
         run: |
           npm install --prefix "$RUNNER_TEMP/sgsvg-browser" --no-save --no-package-lock playwright@1.57.0
-          "$RUNNER_TEMP/sgsvg-browser/node_modules/.bin/playwright" install chromium
+          "$RUNNER_TEMP/sgsvg-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Activate, exercise, and deactivate
         run: |
           set -euo pipefail
@@ -107,7 +109,7 @@ jobs:
         with:
           name: saniglyph-screenshots
           path: ${{ runner.temp }}/sgsvg-screenshots
-          if-no-files-found: ignore
+          if-no-files-found: error
       - name: Runtime logs
         if: failure()
         run: |

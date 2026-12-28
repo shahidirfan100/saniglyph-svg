@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_PATH);
+const { observe, checkViewport } = require('./browser-health.cjs');
 const fixture = JSON.parse(fs.readFileSync(process.env.SGSVG_FIXTURE, 'utf8'));
 const origin = process.env.WP_ORIGIN;
 const output = process.env.SGSVG_SCREENSHOTS;
@@ -17,11 +18,13 @@ async function screenshot(page,name) {
 
 async function run() {
   const browser = await chromium.launch({ headless: true });
+  let observer, failed = true;
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
-    const scriptErrors = [];
-    page.on('pageerror', error => scriptErrors.push(error.message));
+    observer = await observe(page, output, {
+      'save-denied': { url: origin + '/wp-admin/admin-ajax.php', method: 'POST', status: 403, count: 1 }
+    });
     await page.goto(origin + '/wp-login.php');
     await page.locator('#user_login').fill('ci-admin');
     await page.locator('#user_pass').fill('ci-only-local-password');
@@ -68,7 +71,7 @@ async function run() {
 
     await page.route('**/wp-admin/admin-ajax.php', async route => {
       if ((route.request().postData() || '').includes('sgsvg_save_settings')) {
-        await route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({success:false,data:{message:'Synthetic save failure'}}) });
+        await route.fulfill({ status: 403, headers: { 'x-ci-expected-error': 'save-denied' }, contentType: 'application/json', body: JSON.stringify({success:false,data:{message:'Synthetic save failure'}}) });
       } else await route.continue();
     });
     await button.click();
@@ -83,6 +86,11 @@ async function run() {
     await notice.getByText('Shortcode copied.', { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '[saniglyph_svg id="123"]');
 
+    for (const [width,height] of [[1440,960],[1024,768],[768,1024],[390,844],[320,640]]) {
+      await page.setViewportSize({width,height});
+      await page.goto(settingsUrl);
+      await checkViewport(page,'.sgsvg-wrap',output,'settings-'+width);
+    }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
     const bounds = await wrap.boundingBox();
@@ -123,6 +131,13 @@ async function run() {
     const titleBounds=await page.getByRole('heading',{name:'SaniGlyph artwork preview',exact:true}).boundingBox();
     assert.ok(wrapperBounds && titleBounds && Math.abs(wrapperBounds.x-titleBounds.x)<=2,'Block stays in the theme content column');
     await screenshot(page, '06-inline-artwork');
+    for (const [width,height] of [[1024,768],[768,1024],[390,844],[320,640]]) {
+      await page.setViewportSize({width,height});
+      await page.goto(fixture.permalink);
+      await svg.waitFor({state:'visible'});
+      await checkViewport(page,'.wp-block-saniglyph-svg-inline-svg',output,'artwork-'+width);
+    }
+    await page.setViewportSize({width:1440,height:960});
 
     await page.goto(origin + '/wp-admin/post.php?post=' + fixture.post + '&action=edit');
     const welcome=page.getByRole('dialog').filter({hasText:'Welcome to the editor'});
@@ -160,8 +175,8 @@ async function run() {
       return img && Math.abs(img.getBoundingClientRect().width-240)<=2;
     });
     await screenshot(page, '07-gutenberg-editor');
-    assert.deepEqual(scriptErrors, [], 'No uncaught browser exceptions');
+    failed = false;
     console.log('PASS: native admin login, settings and role persistence, keyboard, contrast, error state, clipboard, mobile fit, browser upload/rejection, inline gradient, Gutenberg preview.');
-  } finally { await browser.close(); }
+  } finally { try { if(observer) await observer.finish(failed); } finally { await browser.close(); } }
 }
 run().catch(error => { console.error(error); process.exitCode=1; });

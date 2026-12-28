@@ -15,7 +15,18 @@ concurrency:
 env:
   RELEASE_CONFIG: '{"slug":"saniglyph-svg","source":"saniglyph-svg","main":"saniglyph-svg.php","files":["saniglyph-svg.php","readme.txt","changelog.txt","uninstall.php"],"dirs":["admin","blocks","includes"],"ci":""}'
 jobs:
+  browser-and-current-compatibility:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/wordpress-72.yml
+  minimum-compatibility:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/wordpress-minimum.yml
   build:
+    needs: [browser-and-current-compatibility, minimum-compatibility]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 24
