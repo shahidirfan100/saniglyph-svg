@@ -1,9 +1,10 @@
 name: WordPress 7.2 compatibility
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
