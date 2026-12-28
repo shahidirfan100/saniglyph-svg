@@ -23,7 +23,9 @@ async function run() {
     const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();
     observer = await observe(page, output, {
-      'save-denied': { url: origin + '/wp-admin/admin-ajax.php', method: 'POST', status: 403, count: 1 }
+      'save-denied': { url: origin + '/wp-admin/admin-ajax.php', method: 'POST', status: 403, count: 1 },
+      // The core HTML uploader returns a 500 wp_die response for a rejected file.
+      'unsupported-upload': {url:origin+'/wp-admin/media-new.php',method:'POST',status:500,count:1}
     });
     await page.goto(origin + '/wp-login.php');
     await page.locator('#user_login').fill('ci-admin');
@@ -115,6 +117,7 @@ async function run() {
       name:'sgsvg-unsupported-art.svg', mimeType:'image/svg+xml',
       buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><unsupported/></svg>')
     });
+    observer.expectNextRequest('unsupported-upload', req=>req.isNavigationRequest() && req.method()==='POST' && req.url()===origin+'/wp-admin/media-new.php');
     await page.locator('input[name="html-upload"]').click();
     await page.getByText('SVG rejected.', {exact:false}).waitFor();
     await screenshot(page, '05-rejected-upload');

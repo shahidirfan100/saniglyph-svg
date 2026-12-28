@@ -38,5 +38,5 @@ Record the first 20 WordPress.org results for “WordPress SVG upload preserve g
 
 ## Browser release gate
 
-- Require both current WordPress/PHP and minimum compatibility checks for release; the Chromium browser regression uses Chrome DevTools Protocol to record console errors, uncaught exceptions, failed network loads and unexpected HTTP errors. The sole synthetic save denial is counted and matched by endpoint, method, status and test marker.
+- Require both current WordPress/PHP and minimum compatibility checks for release; the Chromium browser regression uses Chrome DevTools Protocol to record console errors, uncaught exceptions, failed network loads and unexpected HTTP errors. The synthetic save denial and the deliberately rejected SVG upload are counted and matched by exact endpoint, method, status and test marker or explicitly armed request. WordPress's HTML uploader's rejection returns HTTP 500; the rejection message is separately required.
 - Test desktop, tablet and narrow mobile settings and public SVG layout; retain diagnostic JSON, screenshots and Playwright trace, including navigation duration and request counts. This adds CI coverage, not a speed claim or cross-browser visual guarantee.

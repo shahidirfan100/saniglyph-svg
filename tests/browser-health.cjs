@@ -8,7 +8,14 @@ async function observe(page, output, expected = {}) {
   const context = page.context();
   await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
   const cdp = await context.newCDPSession(page);
-  const events = [], errors = [], responses = [], logErrors = [], requests = new Map();
+  const events = [], errors = [], responses = [], logErrors = [], requests = new Map(), markedRequests = new WeakMap();
+  let nextExpected = null;
+  page.on('request', req => {
+    if(nextExpected && nextExpected.match(req)) {
+      markedRequests.set(req, nextExpected.name);
+      nextExpected = null;
+    }
+  });
   const record = (type, event) => events.push({ type, ...event });
   cdp.on('Runtime.consoleAPICalled', e => {
     const message = e.args.map(a => a.value ?? a.description ?? a.type).join(' ');
@@ -35,10 +42,14 @@ async function observe(page, output, expected = {}) {
   });
   page.on('pageerror', error => errors.push('Uncaught: ' + error.message));
   page.on('response', r => {
-    if (r.status() >= 400) responses.push({ url: r.url(), status: r.status(), method: r.request().method(), marker: r.headers()['x-ci-expected-error'] });
+    if (r.status() >= 400) responses.push({ url: r.url(), status: r.status(), method: r.request().method(), marker: markedRequests.get(r.request()) || r.headers()['x-ci-expected-error'] });
   });
   for (const domain of ['Runtime', 'Log', 'Network']) await cdp.send(domain + '.enable');
   return {
+    expectNextRequest(name, match) {
+      assert.ok(expected[name] && !nextExpected, 'One explicit expected request at a time');
+      nextExpected = { name, match };
+    },
     async finish(failed = false) {
       // Only explicitly injected response(s) and their matching network log entries are exempt.
       const counts = {};
