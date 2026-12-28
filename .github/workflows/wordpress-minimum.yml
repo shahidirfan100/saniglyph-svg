@@ -1,6 +1,8 @@
 name: WordPress 6.4 / PHP 7.4 minimum compatibility
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

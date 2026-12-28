@@ -24,7 +24,10 @@ $expected_upgrade = array(
 	'allowed_roles'           => array( 'administrator', 'editor' ),
 );
 sgsvg_test_require( get_option( 'sgsvg_settings' ) === $expected_upgrade, 'Upgrade must keep the exact settings saved by 1.1.10' );
-sgsvg_test_require( '1.1.11' === SGSVG_VERSION, 'Candidate version' );
+$plugin_path = WP_PLUGIN_DIR . '/saniglyph-svg/';
+$header = get_file_data( $plugin_path . 'saniglyph-svg.php', array( 'version' => 'Version' ) );
+$readme = file_get_contents( $plugin_path . 'readme.txt' );
+sgsvg_test_require( SGSVG_VERSION === $header['version'] && preg_match( '/^Stable tag:\s*(\S+)\s*$/m', $readme, $stable ) && SGSVG_VERSION === $stable[1], 'Candidate runtime, header and stable tag agree' );
 
 $sanitizer = SGSVG_SVG_Sanitizer::get_instance();
 $optimizer = SGSVG_SVG_Optimizer::get_instance();

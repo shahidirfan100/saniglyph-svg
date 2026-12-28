@@ -35,3 +35,8 @@ Record the first 20 WordPress.org results for “WordPress SVG upload preserve g
 - Competitor recheck: [Safe SVG](https://wordpress.org/plugins/safe-svg/) documents role-restricted uploads, media previews, optional SVGO, and inline stylesheet isolation. [SVG Support](https://wordpress.org/plugins/svg-support/) documents inline presentation, role controls, minification and editor integration. These are listing claims, not independent benchmark results. SaniGlyph's practical differentiator is predictable acceptance and preservation of approved artwork.
 - Next: measure the full artwork workflow in Media Library and Gutenberg, investigate stylesheet isolation and custom upload integration coverage without loosening validation, and continue collecting real screenshots after each UI change.
 - Release gate: CI, exact upgrade from 1.1.10, review approval, then release. Do not merge or publish automatically before owner approval.
+
+## Browser release gate
+
+- Require both current WordPress/PHP and minimum compatibility checks for release; the Chromium browser regression uses Chrome DevTools Protocol to record console errors, uncaught exceptions, failed network loads and unexpected HTTP errors. The synthetic save denial and the deliberately rejected SVG upload are counted and matched by exact endpoint, method, status and test marker or explicitly armed request. WordPress's HTML uploader's rejection returns HTTP 500; the rejection message is separately required.
+- Test desktop, tablet and narrow mobile settings and public SVG layout; retain diagnostic JSON, screenshots and Playwright trace, including navigation duration and request counts. This adds CI coverage, not a speed claim or cross-browser visual guarantee.
